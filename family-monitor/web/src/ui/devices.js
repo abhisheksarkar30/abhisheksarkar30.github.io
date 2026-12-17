@@ -19,6 +19,7 @@ import {
 import { readAppConfig } from "../data/config.js";
 import {
   readSpreadsheetLink,
+  requestSheetsToken,
   runExport,
   saveSpreadsheetLink,
 } from "../data/export.js";
@@ -141,6 +142,16 @@ async function exportAll(statusNode, button) {
 
   statusNode.replaceChildren();
   button.disabled = true;
+
+  // Open the consent popup while this is still a user gesture. Any `await` first (the device
+  // list, the link read, the paste dialog) lets the browser block it as `auth/popup-blocked`,
+  // which is what "export to sheets failing" turned out to be.
+  const tokenOutcome = await requestSheetsToken();
+  if (!tokenOutcome.ok) {
+    statusNode.append(statusLine(tokenOutcome.message));
+    button.disabled = false;
+    return;
+  }
 
   const targetsOutcome = exportTargets(await listDevices());
   if (!targetsOutcome.ok) {

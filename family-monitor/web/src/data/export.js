@@ -52,8 +52,14 @@ export async function requestSheetsToken() {
   try {
     const provider = new GoogleAuthProvider();
     provider.addScope(SHEETS_SCOPE);
+    // `prompt: 'consent'` is load-bearing: without it Google may skip the consent screen on a
+    // repeat export (the user already granted the scope) and return no access token, which made
+    // every second export fail with "no-token". Forcing consent is what makes the token reliable.
+    provider.setCustomParameters({ prompt: "consent" });
     const result = await reauthenticateWithPopup(user, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const credential = (result.credential !== null && result.credential !== undefined)
+      ? result.credential
+      : GoogleAuthProvider.credentialFromResult(result);
     const token = credential === null || credential === undefined ? null : credential.accessToken;
 
     if (token === null || token === undefined || token === "") {
