@@ -13,6 +13,7 @@ import {
   firebaseHandles,
 } from "../firebase.js";
 import { ok, rejected } from "../domain/outcome.js";
+import { batteryPercentOrNull } from "../domain/deviceStatus.js";
 import { mapFirestoreError } from "./errors.js";
 
 /**
@@ -84,6 +85,8 @@ function parseDevice(deviceId, data) {
     locationRequestFulfilledAt: millisOrNull(data.locationRequestFulfilledAt),
     monitoringServiceRunning:
       typeof data.monitoringServiceRunning === "boolean" ? data.monitoringServiceRunning : null,
+    batteryPercent: batteryPercentOrNull(data.batteryLevel),
+    batteryCharging: typeof data.batteryCharging === "boolean" ? data.batteryCharging : null,
   };
 }
 

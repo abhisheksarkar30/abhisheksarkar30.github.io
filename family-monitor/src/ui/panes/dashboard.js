@@ -9,6 +9,7 @@ import { callsPerDay } from "../../domain/calls.js";
 import { groupEventsByType, hasDetails, stopReasonLabel } from "../../domain/eventSections.js";
 import { formatEventTimestamp } from "../../domain/format.js";
 import { computeLocationFreshness } from "../../domain/freshness.js";
+import { deviceStatusLabel } from "../../domain/deviceStatus.js";
 import { listState } from "../../domain/outcome.js";
 import { banner } from "../components/banners.js";
 import { empty } from "../components/empty.js";
@@ -69,12 +70,11 @@ function renderState(container, context) {
   status.className = "device-status";
   // `online === null` means the check-in interval could not be read, so neither answer is true
   // (§3.3/R5). "Offline" here would be the very lie the dashboard exists to avoid.
-  status.textContent =
-    context.online === null || context.online === undefined
-      ? "Online status unknown"
-      : context.online
-        ? "Online"
-        : "Offline";
+  status.textContent = deviceStatusLabel(
+    context.online,
+    device.batteryPercent,
+    device.batteryCharging,
+  );
   container.append(status);
 
   const seen = document.createElement("p");

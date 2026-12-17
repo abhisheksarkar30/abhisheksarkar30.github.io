@@ -29,7 +29,7 @@ import {
   normalizeSpreadsheetId,
 } from "../domain/exportPlan.js";
 import { listState } from "../domain/outcome.js";
-import { deviceStatus } from "../domain/deviceStatus.js";
+import { deviceStatus, deviceStatusLabel } from "../domain/deviceStatus.js";
 import { formatRoute } from "../domain/router.js";
 import { banner } from "./components/banners.js";
 import { openDialog } from "./components/dialog.js";
@@ -334,8 +334,11 @@ async function buildRow(device, now, onRemoved) {
 
   const status = document.createElement("p");
   status.className = "device-status";
-  status.textContent =
-    state.online === null ? "Online status unknown" : state.online ? "Online" : "Offline";
+  status.textContent = deviceStatusLabel(
+    state.online,
+    state.device.batteryPercent,
+    state.device.batteryCharging,
+  );
   row.append(status);
 
   // The interval the child obeys could not be read, so neither "Online" nor "Offline" is honest:

@@ -125,7 +125,7 @@ export async function renderSettings() {
     checkboxRow({
       id: "setting-collapsible-rail",
       label: "Collapsible rail",
-      hint: "On phones and tablets the pane rail is always a hamburger; this controls laptop and desktop screens.",
+      hint: "On phones and tablets the pane rail opens inline above the pane; this controls laptop and desktop screens.",
       checked: prefs.collapsibleRail,
       onChange: (checked) => {
         const next = savePreferences({ collapsibleRail: checked });

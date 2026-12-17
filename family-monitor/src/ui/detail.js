@@ -7,7 +7,7 @@
  */
 import { readAppConfig } from "../data/config.js";
 import { getDevice } from "../data/devices.js";
-import { deviceStatus } from "../domain/deviceStatus.js";
+import { deviceStatus, deviceStatusLabel } from "../domain/deviceStatus.js";
 import { formatEventTimestamp } from "../domain/format.js";
 import { banner } from "./components/banners.js";
 import { empty } from "./components/empty.js";
@@ -53,12 +53,6 @@ export async function renderDetail(route) {
   content.className = "detail-content";
   root.append(content);
 
-  const backdrop = document.createElement("div");
-  backdrop.className = "rail-backdrop";
-  backdrop.hidden = true;
-  backdrop.setAttribute("aria-hidden", "true");
-  root.append(backdrop);
-
   let railToggle = null;
 
   function onKey(event) {
@@ -73,16 +67,11 @@ export async function renderDetail(route) {
     setRailOpen(false);
   }
 
-  function onBackdropClick() {
-    setRailOpen(false);
-  }
-
   function setRailOpen(open) {
     root.classList.toggle("rail-open", open);
     if (railToggle !== null) {
       railToggle.setAttribute("aria-expanded", open ? "true" : "false");
     }
-    backdrop.hidden = !open;
     if (open) {
       document.addEventListener("keydown", onKey);
       window.addEventListener("hashchange", onHashChange);
@@ -91,8 +80,6 @@ export async function renderDetail(route) {
       window.removeEventListener("hashchange", onHashChange);
     }
   }
-
-  backdrop.addEventListener("click", onBackdropClick);
 
   /**
    * The retry path for this host. `load` renders into `content` itself, so a rejection has to be
@@ -150,7 +137,7 @@ export async function renderDetail(route) {
 
     const status = document.createElement("p");
     status.className = "device-status";
-    status.textContent = online === null ? "Online status unknown" : online ? "Online" : "Offline";
+    status.textContent = deviceStatusLabel(online, device.batteryPercent, device.batteryCharging);
 
     header.append(toggle, back, title, status);
 
