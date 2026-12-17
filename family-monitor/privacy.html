@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Privacy Policy — ABS BroadEyes (Family Monitor)</title>
+    <style>
+      body { font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #17181c; }
+      h1 { font-size: 22px; } h2 { font-size: 16px; margin-top: 24px; }
+      p, li { color: #333; } code { background: #f0f0f2; padding: 1px 4px; border-radius: 4px; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>Privacy Policy — ABS BroadEyes (Family Monitor)</h1>
+    <p><em>Last updated: 17 Dec 2026</em></p>
+
+    <h2>1. What this app is</h2>
+    <p>ABS BroadEyes is a parental-monitoring tool. A <strong>MONITORING</strong> install on a child's
+    device captures call metadata, SMS metadata and location fixes; a <strong>PARENT</strong> install
+    (Android, iOS or web) displays that data to the Google account that paired the device. There is
+    no separate server: Firebase Auth and rules-gated Firestore are the entire backend.</p>
+
+    <h2>2. What is collected (MONITORING device only)</h2>
+    <ul>
+      <li>Call metadata: number, direction, duration, time.</li>
+      <li>SMS metadata: sender, time, matched filter rule. <strong>Message bodies are never captured.</strong></li>
+      <li>Location fixes: periodic (default every 60 minutes) and on-demand, with accuracy and capture time.</li>
+      <li>System events: boot, shutdown, consent acknowledgement, monitoring service lifecycle.</li>
+      <li>Device label and last-seen heartbeat.</li>
+    </ul>
+
+    <h2>3. Who can see it</h2>
+    <p>Only the Google account that paired the device. Access is enforced by Firestore security rules
+    keyed on that account. No other parent, and no one at the developer, can read a device's data.</p>
+
+    <h2>4. Where it is stored</h2>
+    <p>In Google Cloud Firestore, under the parent's account, in the project
+    <code>family-monitor-b47b5</code>. Map tiles are fetched from OpenFreeMap; no personal data is sent
+    to that provider. No analytics SDK or third-party tracking is included.</p>
+
+    <h2>5. Sharing and export</h2>
+    <p>The parent may manually export call data to their own Google Sheet. This is an explicit action,
+    writes only to that sheet, and uses the parent's own Google account. There is no automatic or
+    scheduled export.</p>
+
+    <h2>6. Retention and deletion</h2>
+    <p>The parent controls a per-device retention window (7 / 30 / 90 days) and may purge older events
+    at any time. Consent records are retained regardless of the window, for tamper-evidence. Revoking
+    a device stops all collection and makes its history unreadable.</p>
+
+    <h2>7. Contact</h2>
+    <p>Questions about this policy: <a href="mailto:abhisheksarkar30@gmail.com">abhisheksarkar30@gmail.com</a></p>
+  </body>
+</html>
