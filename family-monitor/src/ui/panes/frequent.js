@@ -84,7 +84,11 @@ export async function renderFrequent(context) {
     body.append(tr);
   }
   table.append(body);
-  section.append(table);
+
+  const scroll = document.createElement("div");
+  scroll.className = "table-scroll";
+  scroll.append(table);
+  section.append(scroll);
 
   const days = callsPerDay(rows, context.offset);
   if (days.length > 0) {

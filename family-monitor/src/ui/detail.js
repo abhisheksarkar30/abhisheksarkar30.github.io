@@ -53,6 +53,47 @@ export async function renderDetail(route) {
   content.className = "detail-content";
   root.append(content);
 
+  const backdrop = document.createElement("div");
+  backdrop.className = "rail-backdrop";
+  backdrop.hidden = true;
+  backdrop.setAttribute("aria-hidden", "true");
+  root.append(backdrop);
+
+  let railToggle = null;
+
+  function onKey(event) {
+    if (!root.isConnected) {
+      setRailOpen(false);
+      return;
+    }
+    if (event.key === "Escape") setRailOpen(false);
+  }
+
+  function onHashChange() {
+    setRailOpen(false);
+  }
+
+  function onBackdropClick() {
+    setRailOpen(false);
+  }
+
+  function setRailOpen(open) {
+    root.classList.toggle("rail-open", open);
+    if (railToggle !== null) {
+      railToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    backdrop.hidden = !open;
+    if (open) {
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("hashchange", onHashChange);
+    } else {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("hashchange", onHashChange);
+    }
+  }
+
+  backdrop.addEventListener("click", onBackdropClick);
+
   /**
    * The retry path for this host. `load` renders into `content` itself, so a rejection has to be
    * settled here or a thrown render bug would leave "Loading device…" on screen for ever.
@@ -91,6 +132,15 @@ export async function renderDetail(route) {
     const header = document.createElement("header");
     header.className = "detail-header";
 
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "rail-toggle";
+    toggle.textContent = "☰";
+    toggle.setAttribute("aria-controls", "detail-rail");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => setRailOpen(!root.classList.contains("rail-open")));
+    railToggle = toggle;
+
     const back = document.createElement("a");
     back.href = "#/devices";
     back.textContent = "← Devices";
@@ -102,7 +152,7 @@ export async function renderDetail(route) {
     status.className = "device-status";
     status.textContent = online === null ? "Online status unknown" : online ? "Online" : "Offline";
 
-    header.append(back, title, status);
+    header.append(toggle, back, title, status);
 
     // The header may not inherit a guessed 30-minute window either: when the interval read failed,
     // Online/Offline is unstated rather than false (R5).
@@ -132,6 +182,7 @@ export async function renderDetail(route) {
 
     const rail = document.createElement("nav");
     rail.className = "detail-rail";
+    rail.id = "detail-rail";
     const paneHost = document.createElement("div");
     paneHost.className = "detail-pane";
 
@@ -139,6 +190,7 @@ export async function renderDetail(route) {
     const requestedKey = destinations.some((pane) => pane.key === route.pane) ? route.pane : "dashboard";
 
     function mount(key) {
+      setRailOpen(false);
       const pane = destinations.find((candidate) => candidate.key === key) ?? PANES[0];
       for (const button of rail.querySelectorAll("button")) {
         button.classList.toggle("selected", button.dataset.key === pane.key);

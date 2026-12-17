@@ -8,11 +8,13 @@ import { formatRoute } from "./domain/router.js";
 import { renderDevices } from "./ui/devices.js";
 import { renderDetail } from "./ui/detail.js";
 import { renderPair } from "./ui/pair.js";
+import { renderSettings } from "./ui/settings.js";
 import { settleRender } from "./ui/components/settleRender.js";
 
 const ROUTE_TABLE = [
   { label: "Devices", route: { name: "devices" } },
   { label: "Pair a device", route: { name: "pair" } },
+  { label: "Settings", route: { name: "settings" } },
 ];
 
 /**
@@ -76,6 +78,16 @@ export function createShell({ onSignOut = () => {}, headerEmail = "" } = {}) {
       settleRender(host, renderDetail(route), {
         replace: true,
         message: "The device page could not be shown.",
+        onRetry: () => renderRoute(route),
+      });
+      return;
+    }
+    if (route.name === "settings") {
+      const host = document.createElement("div");
+      content.replaceChildren(host);
+      settleRender(host, renderSettings(), {
+        replace: true,
+        message: "The settings page could not be shown.",
         onRetry: () => renderRoute(route),
       });
       return;

@@ -1,7 +1,7 @@
 /**
  * Hash routing: pure and total.
  *
- * The web app is published at a sub-path (`/family-monitor/web/`), so history routing would need a
+ * The web app is published at the project root (`/family-monitor/`), so history routing would need a
  * server rewrite the static host does not provide. Hash routing needs none, and a wrong deep link
  * degrades to a route the app knows instead of a host 404 — which is what lets an earlier bead link
  * to a route a later bead finishes.
@@ -31,6 +31,8 @@ export function parseRoute(hash) {
   const rest = parts.slice(1);
 
   if (head === "signin" && rest.length === 0) return { name: "signin" };
+
+  if (head === "settings" && rest.length === 0) return { name: "settings" };
 
   if (head === "devices") {
     if (rest.length === 0) return { name: "devices" };
@@ -68,6 +70,8 @@ export function formatRoute(route) {
   switch (route.name) {
     case "signin":
       return "#/signin";
+    case "settings":
+      return "#/settings";
     case "pair":
       return "#/pair";
     case "pairRebind":

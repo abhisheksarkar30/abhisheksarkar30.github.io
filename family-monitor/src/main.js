@@ -3,6 +3,9 @@ import { createShell } from "./shell.js";
 import { initFirebase } from "./firebase.js";
 import { signIn, signOutAndClear, watchAuth } from "./auth.js";
 import { renderSignIn } from "./ui/signin.js";
+import { applyPreferences, readPreferences } from "./data/preferences.js";
+
+applyPreferences(readPreferences());
 
 const appRoot = document.getElementById("app");
 const shell = createShell({ headerEmail: "", onSignOut: handleSignOut });

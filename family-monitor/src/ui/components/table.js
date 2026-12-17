@@ -28,5 +28,8 @@ export function table({ columns, rows }) {
   }
   element.append(body);
 
-  return element;
+  const wrapper = document.createElement("div");
+  wrapper.className = "table-scroll";
+  wrapper.append(element);
+  return wrapper;
 }
