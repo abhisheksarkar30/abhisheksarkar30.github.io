@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- One enforcing policy. A report-only policy cannot be delivered in a <meta> tag at all, so
+         the report-only variant would silently ship no CSP. Directive set and value sets are
+         asserted by web/tools/lint.py, so adding a directive is a deliberate, visible change.
+         worker-src must include blob: AND the MapLibre CDN origin: the 6.22.0 `.mjs` build creates
+         its worker from a remote URL (`maplibre-gl-worker.mjs`), not a same-origin blob — verified
+         in a browser, where `blob:`-only blocked it and the map fell back. blob: must NOT move
+         into script-src. -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://apis.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://tiles.openfreemap.org; frame-src https://family-monitor-b47b5.firebaseapp.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+    <title>Family Monitor — Parent</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

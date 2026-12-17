@@ -1,0 +1,775 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f8;
+  --fg: #17181c;
+  --muted: #5b5f6b;
+  --line: #d8dae0;
+  --card: #ffffff;
+  --accent: #1b5fd9;
+  --danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14151a;
+    --fg: #eceef3;
+    --muted: #9aa0ad;
+    --line: #2b2d36;
+    --card: #1c1e26;
+    --accent: #7fa6ff;
+    --danger: #ff8a80;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.app-header h1 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.app-email {
+  color: var(--muted);
+  font-size: 13px;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+
+.app-header button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.app-nav {
+  display: flex;
+  gap: 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-nav a {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.app-nav a:hover {
+  text-decoration: underline;
+}
+
+/* An author `display` rule beats the user-agent `[hidden] { display: none }`, so hiding the nav
+   from script only works if the hidden state is restated here. */
+.app-nav[hidden] {
+  display: none;
+}
+
+#app main {
+  padding: 20px;
+  max-width: 960px;
+}
+
+.route h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+
+.route p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.fatal {
+  margin: 24px 20px;
+  padding: 16px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.fatal h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--danger);
+}
+
+/* --- device detail ------------------------------------------------------- */
+
+.detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.detail-header h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.detail-header a {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.detail-body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.detail-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+}
+
+.detail-rail button {
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.detail-rail button.selected {
+  border-color: var(--line);
+  background: var(--card);
+  font-weight: 600;
+}
+
+.detail-pane {
+  flex: 1;
+  min-width: 0;
+}
+
+.state-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  margin-bottom: 16px;
+}
+
+.state-card p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.chart-block {
+  margin-bottom: 18px;
+}
+
+.chart-block h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 36px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.bar-track {
+  display: block;
+  height: 10px;
+  background: var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.bar-value {
+  text-align: right;
+  color: var(--muted);
+}
+
+.type-counts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+
+.type-counts li {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.type-counts button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.banner {
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  font-size: 13px;
+  background: var(--card);
+}
+
+.banner p {
+  margin: 0 0 6px;
+}
+
+.banner-error {
+  border: 1px solid var(--danger);
+}
+
+.banner-info {
+  border: 1px solid var(--line);
+}
+
+.banner button {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+.detail-dialog {
+  max-width: 560px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 16px;
+}
+
+.detail-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.detail-dialog-body {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.dialog-records {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+
+.dialog-records li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-records p {
+  margin: 0 0 3px;
+}
+
+.detail-dialog > button {
+  margin-top: 12px;
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.signin {
+  max-width: 520px;
+}
+
+.signin h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+.signin p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.signin button {
+  font: inherit;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.signin button[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.search-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.search-form label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.search-form input {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  min-width: 220px;
+}
+
+.clickable-row button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.event-section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--card);
+}
+
+.event-section h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.event-rows {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.event-rows li {
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+.event-rows button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.tab-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab-row button {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.tab-row button.selected {
+  background: var(--card);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.day-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.day-nav button {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.day-nav button[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.map-container {
+  height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
+.filter-editor {
+  max-width: 560px;
+  font-size: 13px;
+}
+
+.checkbox-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.filter-editor h4 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+
+.filter-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+}
+
+.filter-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.filter-list button,
+.filter-add button,
+.filter-editor > button {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.filter-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filter-add input {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  flex: 1;
+}
+
+.detail-rail .overflow-entry {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding-top: 8px;
+}
+
+.detail-rail .overflow-entry:first-of-type {
+  margin-top: 4px;
+}
+
+.device-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 2px;
+}
+
+.device-actions button,
+.device-actions .action-link {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.device-actions button.danger,
+.detail-dialog button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.device-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--card);
+}
+
+.device-row h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.device-row h3 a {
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--accent);
+  margin-left: 8px;
+}
+
+.device-meta {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 3px 0;
+}
+
+.pair-code {
+  font: 600 22px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+
+.pair-remaining {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pair-body > button {
+  font: inherit;
+  font-size: 13px;
+  margin-right: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.interval-editor {
+  max-width: 620px;
+  font-size: 13px;
+}
+
+.interval-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+}
+
+.interval-group legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.chip {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.chip.selected {
+  border-color: var(--accent);
+  background: var(--card);
+  font-weight: 600;
+}
+
+.interval-editor > button {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.list-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.list-actions button {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.export-status {
+  margin-top: 10px;
+}
+
+.detail-dialog label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.detail-dialog input[type="url"] {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  margin-bottom: 8px;
+}
+
+.detail-dialog > div > button {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.purge-form {
+  max-width: 560px;
+  margin-bottom: 10px;
+}
+
+.purge-form > button {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 14px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--danger);
+  cursor: pointer;
+}
