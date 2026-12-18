@@ -8,6 +8,7 @@ import {
   eventTypeLabel,
   groupEventsByType,
   hasDetails,
+  isLocationEventType,
   stopReasonLabel,
 } from "../../domain/eventSections.js";
 import { formatEventTimestamp } from "../../domain/format.js";
@@ -143,8 +144,8 @@ function summarise(row) {
 
 /**
  * A record's detail. A location row names both clocks it has: when the fix was captured and when
- * the event itself was recorded. (The Android dialog can also show a separate parent-cache receipt
- * time; the web client reads Firestore directly and has no cache, so it does not claim one.)
+ * the event itself was recorded. The web client now reads through its per-tab session-scoped
+ * event cache, so a cached location row also shows the local parent first-receipt time.
  */
 function renderRecord(row, context) {
   const list = document.createElement("ul");
@@ -160,6 +161,12 @@ function renderRecord(row, context) {
     const captured = document.createElement("p");
     captured.textContent = `Fix captured: ${formatEventTimestamp(row.location.locationCapturedAt, { locale: "en-US", timeZone: context.zone })}`;
     item.append(captured);
+
+    if (isLocationEventType(row.type) && typeof row.receivedAt === "number" && Number.isFinite(row.receivedAt)) {
+      const received = document.createElement("p");
+      received.textContent = `Received at: ${formatEventTimestamp(row.receivedAt, { locale: "en-US", timeZone: context.zone })}`;
+      item.append(received);
+    }
 
     const coordinates = document.createElement("p");
     const coordinatesText = `${row.location.lat.toFixed(5)}, ${row.location.lng.toFixed(5)}`;

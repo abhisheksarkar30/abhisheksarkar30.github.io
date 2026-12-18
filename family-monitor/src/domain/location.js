@@ -6,7 +6,7 @@
  * downstream caller has to re-check.
  */
 
-const LOCATION_TYPES = new Set(["LOCATION_HOURLY", "LOCATION_ON_DEMAND"]);
+import { isLocationEventType } from "./eventSections.js";
 
 export function googleMapsUrl(lat, lng) {
   if (
@@ -42,7 +42,7 @@ function plainCoordinate(value) {
 /** Ascending by the fix's own capture time, never by the row's arrival time. */
 export function locationPointsFrom(rows) {
   return rows
-    .filter((row) => LOCATION_TYPES.has(row.type) && row.location !== null && row.location !== undefined)
+    .filter((row) => isLocationEventType(row.type) && row.location !== null && row.location !== undefined)
     .map((row) => ({
       type: row.type,
       lat: row.location.lat,

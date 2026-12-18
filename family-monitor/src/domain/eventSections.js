@@ -24,6 +24,13 @@ export const SYSTEM_EVENT_TYPES = [
   "SERVICE_STOPPED",
 ];
 
+/** The location-event types, shared by the location filters and the Received-at detail line. */
+const LOCATION_EVENT_TYPES = new Set(["LOCATION_HOURLY", "LOCATION_ON_DEMAND"]);
+
+export function isLocationEventType(type) {
+  return LOCATION_EVENT_TYPES.has(type);
+}
+
 /** `LOCATION_HOURLY` keeps its stored name while its label is "Periodic location" (GI-192). */
 const LABELS = {
   BOOT: "Device boots",

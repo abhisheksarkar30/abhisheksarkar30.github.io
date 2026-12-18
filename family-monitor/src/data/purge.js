@@ -17,6 +17,7 @@ import {
 import { ok, rejected } from "../domain/outcome.js";
 import { PURGE_BATCH_SIZE } from "../domain/purgePlan.js";
 import { mapFirestoreError } from "./errors.js";
+import { purgeEventCacheThenRemote } from "./events.js";
 
 export const SUBCOLLECTIONS = ["callEvents", "systemEvents", "smsEvents"];
 
@@ -70,28 +71,30 @@ export async function readBelowCutoff(deviceId, cutoff) {
  * One commit per chunk; a failed chunk does not abort the rest. The counts are what the pane reports,
  * and a non-zero `failedCount` is shown as a failure rather than folded into success.
  */
-export async function deleteBatches(deviceId, batches) {
+export async function deleteBatches(deviceId, batches, cutoffMillis) {
   const handles = firebaseHandles();
   if (handles === null) return rejected("not-configured", "This deployment has no Firebase web config.");
 
-  let deletedCount = 0;
-  let failedCount = 0;
+  return purgeEventCacheThenRemote(deviceId, cutoffMillis, async () => {
+    let deletedCount = 0;
+    let failedCount = 0;
 
-  for (const batch of batches) {
-    const commit = writeBatch(handles.db);
-    for (const target of batch) {
-      commit.delete(doc(handles.db, "devices", deviceId, target.subcollection, target.eventId));
+    for (const batch of batches) {
+      const commit = writeBatch(handles.db);
+      for (const target of batch) {
+        commit.delete(doc(handles.db, "devices", deviceId, target.subcollection, target.eventId));
+      }
+
+      try {
+        await commit.commit();
+        deletedCount += batch.length;
+      } catch {
+        failedCount += batch.length;
+      }
     }
 
-    try {
-      await commit.commit();
-      deletedCount += batch.length;
-    } catch {
-      failedCount += batch.length;
-    }
-  }
-
-  return ok({ deletedCount, failedCount });
+    return ok({ deletedCount, failedCount });
+  });
 }
 
 async function readWhere(db, deviceId, name, field, cutoff, parse) {

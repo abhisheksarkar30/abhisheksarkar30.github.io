@@ -855,6 +855,10 @@ html[data-scrollable-panes="true"] .event-rows {
   margin: 3px 0;
 }
 
+.cache-status-error {
+  color: var(--danger);
+}
+
 .pair-code {
   font: 600 22px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.04em;

@@ -1,10 +1,18 @@
 /**
- * Data & storage: counts, a retention preview, and a purge that can only run through that preview.
+ * Data & storage: remote counts, cached counts, a retention preview, and a purge that can only run
+ * through that preview.
  *
  * The confirmation states the window, the per-subcollection counts, and that consent records are
- * never deleted. There is no path that deletes without it.
+ * never deleted. Clear cache & re-sync is local-only (never a Firestore delete); there is no path
+ * that deletes without the preview.
  */
+import {
+  cachedEventCounts,
+  clearEventCacheAndResync,
+  refreshEventCache,
+} from "../../data/events.js";
 import { countEvents, deleteBatches, readBelowCutoff } from "../../data/purge.js";
+import { CACHE_CLEAR_FAILED_MESSAGE } from "../../domain/eventCache.js";
 import { formatEventTimestamp } from "../../domain/format.js";
 import { listState } from "../../domain/outcome.js";
 import { planPurgeBatches, previewCounts, purgeCutoff } from "../../domain/purgePlan.js";
@@ -19,7 +27,7 @@ const RETENTIONS = [
   { label: "90 days", millis: 90 * DAY },
 ];
 
-export async function renderStorage(context) {
+export async function renderStorage(context, { refreshCache = true } = {}) {
   const section = document.createElement("section");
   section.className = "pane storage";
 
@@ -27,7 +35,13 @@ export async function renderStorage(context) {
   heading.textContent = "Data & storage";
   section.append(heading);
 
+  if (refreshCache) {
+    await refreshEventCache(context.device.deviceId);
+  }
+
+  const cached = cachedEventCounts(context.device.deviceId);
   const countsOutcome = await countEvents(context.device.deviceId);
+  let purgeButton = null;
 
   const countsState = listState(countsOutcome);
   if (countsState.kind !== "data") {
@@ -42,21 +56,78 @@ export async function renderStorage(context) {
         },
       }),
     );
-    return section;
+  } else {
+    const counts = countsOutcome.value;
+
+    const countsCard = document.createElement("div");
+    countsCard.className = "state-card";
+    const countsLine = document.createElement("p");
+    countsLine.textContent = `Calls ${counts.calls} · System ${counts.system} · SMS ${counts.sms}`;
+    countsCard.append(countsLine);
+    const retainedNote = document.createElement("p");
+    retainedNote.className = "device-meta";
+    retainedNote.textContent = "Consent records are kept regardless of the retention window below.";
+    countsCard.append(retainedNote);
+    section.append(countsCard);
   }
 
-  const counts = countsOutcome.value;
+  const cacheCard = document.createElement("div");
+  cacheCard.className = "state-card";
+  const cacheHeading = document.createElement("h4");
+  cacheHeading.textContent = "Cached on this device";
+  const cacheLine = document.createElement("p");
+  cacheLine.textContent = `Calls ${cached.calls} · System events ${cached.system}`;
+  const clearButton = document.createElement("button");
+  clearButton.type = "button";
+  clearButton.textContent = "Clear cache & re-sync";
+  const cacheStatus = document.createElement("p");
+  cacheStatus.className = "device-meta";
+  cacheStatus.setAttribute("role", "status");
+  cacheStatus.setAttribute("data-cache-status", "");
 
-  const countsCard = document.createElement("div");
-  countsCard.className = "state-card";
-  const countsLine = document.createElement("p");
-  countsLine.textContent = `Calls ${counts.calls} · System ${counts.system} · SMS ${counts.sms}`;
-  countsCard.append(countsLine);
-  const retainedNote = document.createElement("p");
-  retainedNote.className = "device-meta";
-  retainedNote.textContent = "Consent records are kept regardless of the retention window below.";
-  countsCard.append(retainedNote);
-  section.append(countsCard);
+  let clearing = false;
+
+  async function runClearCache() {
+    if (clearing) return;
+    clearing = true;
+    cacheStatus.classList.remove("cache-status-error");
+
+    try {
+      clearButton.disabled = true;
+      if (purgeButton !== null) purgeButton.disabled = true;
+      cacheStatus.textContent = "Clearing cache and re-syncing…";
+
+      let result;
+      try {
+        result = await clearEventCacheAndResync(context.device.deviceId);
+      } catch {
+        result = { message: CACHE_CLEAR_FAILED_MESSAGE, isFailure: true };
+      }
+
+      await refresh(section, context, undefined, {
+        cacheMessage: result.message,
+        cacheMessageIsFailure: result.isFailure,
+        refreshCache: false,
+      });
+    } catch {
+      cacheStatus.textContent = CACHE_CLEAR_FAILED_MESSAGE;
+      cacheStatus.classList.add("cache-status-error");
+      clearButton.disabled = false;
+      if (purgeButton !== null) purgeButton.disabled = false;
+    } finally {
+      clearing = false;
+    }
+  }
+
+  clearButton.addEventListener("click", () => {
+    void runClearCache();
+  });
+  cacheCard.append(cacheHeading, cacheLine, clearButton, cacheStatus);
+  section.append(cacheCard);
+
+  if (countsState.kind !== "data") {
+    return section;
+  }
 
   const form = document.createElement("form");
   form.className = "purge-form";
@@ -88,13 +159,14 @@ export async function renderStorage(context) {
 
   fieldset.append(chips);
 
-  const purgeButton = document.createElement("button");
+  purgeButton = document.createElement("button");
   purgeButton.type = "button";
   purgeButton.textContent = "Preview and delete…";
 
   const status = document.createElement("div");
   status.className = "device-meta";
   status.setAttribute("role", "status");
+  status.setAttribute("data-purge-status", "");
 
   purgeButton.addEventListener("click", () => {
     previewInto(context, selected, status, section);
@@ -173,7 +245,7 @@ function confirmDialog({ context, retention, cutoff, counts, batches, onDone }) 
 
     let message;
     try {
-      const outcome = await deleteBatches(context.device.deviceId, batches);
+      const outcome = await deleteBatches(context.device.deviceId, batches, cutoff);
 
       if (!outcome.ok) {
         message = `Could not delete: ${outcome.message}`;
@@ -199,12 +271,24 @@ function confirmDialog({ context, retention, cutoff, counts, batches, onDone }) 
   });
 }
 
-async function refresh(section, context, message) {
-  const next = await renderStorage(context);
+async function refresh(
+  section,
+  context,
+  message,
+  { cacheMessage, cacheMessageIsFailure, refreshCache = true } = {},
+) {
+  const next = await renderStorage(context, { refreshCache });
   section.replaceWith(next);
   if (typeof message === "string") {
-    const status = next.querySelector('[role="status"]');
+    const status = next.querySelector("[data-purge-status]");
     if (status !== null) status.textContent = message;
+  }
+  if (typeof cacheMessage === "string") {
+    const cacheStatus = next.querySelector("[data-cache-status]");
+    if (cacheStatus !== null) {
+      cacheStatus.textContent = cacheMessage;
+      cacheStatus.classList.toggle("cache-status-error", cacheMessageIsFailure === true);
+    }
   }
 }
 
