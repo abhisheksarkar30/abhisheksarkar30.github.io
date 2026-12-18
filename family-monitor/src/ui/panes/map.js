@@ -6,6 +6,7 @@
  */
 import { formatEventTimestamp } from "../../domain/format.js";
 import { groupLocationPointsByDay, locationPointsFrom } from "../../domain/location.js";
+import { createCoordinateLink, createGoogleMapsLink } from "../components/mapLink.js";
 import { createMap } from "./maplibre.js";
 
 export function renderMap(context, rows) {
@@ -119,7 +120,13 @@ function failureBlock(context, day) {
   for (const point of day.points) {
     const item = document.createElement("li");
     const when = document.createElement("p");
-    when.textContent = `${formatEventTimestamp(point.capturedAt, { locale: "en-US", timeZone: context.zone })} — ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)} (±${Math.round(point.accuracy)} m)`;
+    const coordinates = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+    when.append(
+      `${formatEventTimestamp(point.capturedAt, { locale: "en-US", timeZone: context.zone })} — `,
+      createCoordinateLink(point.lat, point.lng, coordinates),
+      ` (±${Math.round(point.accuracy)} m) · `,
+      createGoogleMapsLink(point.lat, point.lng),
+    );
     item.append(when);
     list.append(item);
   }

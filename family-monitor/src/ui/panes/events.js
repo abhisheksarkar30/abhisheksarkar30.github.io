@@ -14,6 +14,7 @@ import { formatEventTimestamp } from "../../domain/format.js";
 import { listState } from "../../domain/outcome.js";
 import { empty } from "../components/empty.js";
 import { openDialog } from "../components/dialog.js";
+import { createCoordinateLink, createGoogleMapsLink } from "../components/mapLink.js";
 import { renderMap } from "./map.js";
 
 export async function renderEvents(context) {
@@ -161,7 +162,12 @@ function renderRecord(row, context) {
     item.append(captured);
 
     const coordinates = document.createElement("p");
-    coordinates.textContent = `${row.location.lat.toFixed(5)}, ${row.location.lng.toFixed(5)} (±${Math.round(row.location.accuracy)} m)`;
+    const coordinatesText = `${row.location.lat.toFixed(5)}, ${row.location.lng.toFixed(5)}`;
+    coordinates.append(
+      createCoordinateLink(row.location.lat, row.location.lng, coordinatesText),
+      ` (±${Math.round(row.location.accuracy)} m) · `,
+      createGoogleMapsLink(row.location.lat, row.location.lng),
+    );
     item.append(coordinates);
   }
 

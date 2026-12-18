@@ -14,6 +14,7 @@ import { listState } from "../../domain/outcome.js";
 import { banner } from "../components/banners.js";
 import { empty } from "../components/empty.js";
 import { openDialog } from "../components/dialog.js";
+import { createCoordinateLink, createGoogleMapsLink } from "../components/mapLink.js";
 
 export async function dashboardPane(context) {
   const [callsOutcome, systemOutcome] = await Promise.all([
@@ -92,7 +93,13 @@ function renderState(container, context) {
     location.textContent = "Location: none on record yet.";
   } else {
     const captured = formatEventTimestamp(fix.locationCapturedAt, { locale: "en-US", timeZone: zone });
-    location.textContent = `Location: ${fix.lat.toFixed(4)}, ${fix.lng.toFixed(4)} (±${Math.round(fix.accuracy)} m), captured ${captured}${freshness.kind === "stale" ? " (stale)" : ""}.`;
+    const coordinates = `${fix.lat.toFixed(4)}, ${fix.lng.toFixed(4)}`;
+    location.append(
+      "Location: ",
+      createCoordinateLink(fix.lat, fix.lng, coordinates),
+      ` (±${Math.round(fix.accuracy)} m), captured ${captured}${freshness.kind === "stale" ? " (stale)" : ""}. `,
+      createGoogleMapsLink(fix.lat, fix.lng),
+    );
   }
   container.append(location);
 }
@@ -201,7 +208,12 @@ function renderRecords(rows, context) {
 
     const detail = document.createElement("p");
     if (row.location !== null) {
-      detail.textContent = `${row.location.lat.toFixed(4)}, ${row.location.lng.toFixed(4)} (±${Math.round(row.location.accuracy)} m)`;
+      const coordinates = `${row.location.lat.toFixed(4)}, ${row.location.lng.toFixed(4)}`;
+      detail.append(
+        createCoordinateLink(row.location.lat, row.location.lng, coordinates),
+        ` (±${Math.round(row.location.accuracy)} m) · `,
+        createGoogleMapsLink(row.location.lat, row.location.lng),
+      );
       item.append(detail);
     }
     if (row.note !== null && row.note.trim() !== "") {

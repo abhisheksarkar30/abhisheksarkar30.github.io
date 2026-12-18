@@ -1,11 +1,43 @@
 /**
- * Location points and day buckets, ported from `ui/analytics/LocationDayTimeline.kt`.
+ * Location points, day buckets and the Google Maps URL builder, ported from
+ * `ui/analytics/LocationDayTimeline.kt` plus the web coordinate-link contract (GI-218).
  *
  * Filtering happens at this one entry point — a `LOCATION_HOURLY` row can carry no fix — so no
  * downstream caller has to re-check.
  */
 
 const LOCATION_TYPES = new Set(["LOCATION_HOURLY", "LOCATION_ON_DEMAND"]);
+
+export function googleMapsUrl(lat, lng) {
+  if (
+    typeof lat !== "number" ||
+    typeof lng !== "number" ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng)
+  ) {
+    throw new TypeError("googleMapsUrl requires finite numeric coordinates");
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${plainCoordinate(lat)},${plainCoordinate(lng)}`;
+}
+
+/** `String(value)` is exponential below 1e-6 (`1e-7`); expand it to plain decimal for the URL. */
+function plainCoordinate(value) {
+  const text = String(value);
+  if (!/e/i.test(text)) return text;
+  const negative = text.startsWith("-");
+  const unsigned = negative ? text.slice(1) : text;
+  const [mantissa, exponentText] = unsigned.split(/e/i);
+  const [whole, fraction = ""] = mantissa.split(".");
+  const digits = whole + fraction;
+  const point = whole.length + Number(exponentText);
+  const plain =
+    point <= 0
+      ? `0.${"0".repeat(-point)}${digits}`
+      : point >= digits.length
+        ? `${digits}${"0".repeat(point - digits.length)}`
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  return negative ? `-${plain}` : plain;
+}
 
 /** Ascending by the fix's own capture time, never by the row's arrival time. */
 export function locationPointsFrom(rows) {
