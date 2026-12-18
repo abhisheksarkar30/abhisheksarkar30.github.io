@@ -28,8 +28,11 @@ export function callsPerDay(rows, zoneOffsetMinutes) {
  * a stable order, so the list cannot reshuffle between refreshes.
  *
  * `contactName` is the most recent non-empty name among that caller's rows.
+ *
+ * `metric` is `"count"` (default) or `"duration"` — the two orderings the Frequent Callers
+ * toggle offers (Android `FrequentCallersScreen.kt:99-101`). Both apply the limit after ranking.
  */
-export function topCallers(rows, limit) {
+export function topCallers(rows, limit, metric = "count") {
   const byNumber = new Map();
 
   for (const row of rows) {
@@ -51,7 +54,10 @@ export function topCallers(rows, limit) {
   }
 
   const ranked = [...byNumber.values()].sort((a, b) => {
-    if (a.count !== b.count) return b.count - a.count;
+    if (metric === "duration" && a.totalDurationSec !== b.totalDurationSec) {
+      return b.totalDurationSec - a.totalDurationSec;
+    }
+    if (metric !== "duration" && a.count !== b.count) return b.count - a.count;
     return a.number < b.number ? -1 : a.number > b.number ? 1 : 0;
   });
 

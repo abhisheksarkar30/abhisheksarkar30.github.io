@@ -1,8 +1,9 @@
 /**
  * The Frequent Callers pane.
  *
- * The ordering is `calls.js`'s (count descending, then canonical number ascending) and is **not**
- * re-sorted here — a second sort is how a stable list starts reshuffling between refreshes.
+ * Ordering belongs to `calls.js`'s `topCallers(rows, limit, metric)` (count descending or total
+ * duration descending, canonical number ascending on ties) and is **not** re-sorted here — a
+ * second sort is how a stable list starts reshuffling between refreshes.
  */
 import { getCallEvents } from "../../data/events.js";
 import { callsPerDay, topCallers } from "../../domain/calls.js";
@@ -13,6 +14,11 @@ import { empty } from "../components/empty.js";
 import { openDialog } from "../components/dialog.js";
 
 const TOP_LIMIT = 25;
+
+const METRIC_OPTIONS = [
+  { metric: "count", label: "Calls", description: "Sort by call count" },
+  { metric: "duration", label: "Duration", description: "Sort by total duration" },
+];
 
 export async function renderFrequent(context) {
   const outcome = await getCallEvents(context.device.deviceId);
@@ -39,7 +45,25 @@ export async function renderFrequent(context) {
     return section;
   }
 
-  const callers = topCallers(rows, TOP_LIMIT);
+  const callersFor = (metric) => topCallers(rows, TOP_LIMIT, metric);
+  let activeMetric = "count";
+
+  const controls = document.createElement("div");
+  controls.className = "tab-row";
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Frequent Callers ordering");
+
+  const metricButtons = [];
+  for (const option of METRIC_OPTIONS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = option.label;
+    button.setAttribute("aria-label", option.description);
+    button.addEventListener("click", () => renderRows(option.metric));
+    metricButtons.push({ button, metric: option.metric });
+    controls.append(button);
+  }
+  section.append(controls);
 
   const table = document.createElement("table");
   table.className = "data-table";
@@ -55,40 +79,64 @@ export async function renderFrequent(context) {
   table.append(head);
 
   const body = document.createElement("tbody");
-  for (const caller of callers) {
-    const tr = document.createElement("tr");
-    tr.className = "clickable-row";
 
-    const number = document.createElement("td");
-    const numberButton = document.createElement("button");
-    numberButton.type = "button";
-    numberButton.textContent = caller.number;
-    numberButton.addEventListener("click", () => {
-      openDialog({
-        title: caller.contactName === null ? caller.number : `${caller.contactName} — ${caller.number}`,
-        children: renderCallerCalls(rows, caller.number, context),
+  function renderRows(metric) {
+    const changed = metric !== activeMetric;
+    activeMetric = metric;
+    const callers = callersFor(metric);
+
+    body.replaceChildren();
+    for (const caller of callers) {
+      const tr = document.createElement("tr");
+      tr.className = "clickable-row";
+
+      const number = document.createElement("td");
+      const numberButton = document.createElement("button");
+      numberButton.type = "button";
+      numberButton.textContent = caller.number;
+      numberButton.addEventListener("click", () => {
+        openDialog({
+          title: caller.contactName === null ? caller.number : `${caller.contactName} — ${caller.number}`,
+          children: renderCallerCalls(rows, caller.number, context),
+        });
       });
-    });
-    number.append(numberButton);
+      number.append(numberButton);
 
-    const contact = document.createElement("td");
-    contact.textContent = caller.contactName === null ? "" : caller.contactName;
+      const contact = document.createElement("td");
+      contact.textContent = caller.contactName === null ? "" : caller.contactName;
 
-    const count = document.createElement("td");
-    count.textContent = String(caller.count);
+      const count = document.createElement("td");
+      count.textContent = String(caller.count);
 
-    const duration = document.createElement("td");
-    duration.textContent = formatDuration(caller.totalDurationSec);
+      const duration = document.createElement("td");
+      duration.textContent = formatDuration(caller.totalDurationSec);
 
-    tr.append(number, contact, count, duration);
-    body.append(tr);
+      tr.append(number, contact, count, duration);
+      body.append(tr);
+    }
+
+    for (const entry of metricButtons) {
+      const selected = entry.metric === metric;
+      entry.button.classList.toggle("selected", selected);
+      entry.button.setAttribute("aria-pressed", selected ? "true" : "false");
+    }
+
+    if (changed) {
+      if (document.documentElement.dataset.scrollablePanes === "true") {
+        section.closest(".detail-pane").scrollTop = 0;
+      } else {
+        section.scrollIntoView({ block: "start" });
+      }
+    }
   }
+
   table.append(body);
 
   const scroll = document.createElement("div");
   scroll.className = "table-scroll";
   scroll.append(table);
   section.append(scroll);
+  renderRows(activeMetric);
 
   const days = callsPerDay(rows, context.offset);
   if (days.length > 0) {

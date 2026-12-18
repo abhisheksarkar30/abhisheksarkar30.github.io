@@ -456,6 +456,11 @@ html[data-scrollable-panes="true"] .detail-pane {
   vertical-align: top;
 }
 
+.data-table th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 .banner {
   border-radius: 8px;
   padding: 10px 12px;
@@ -848,6 +853,18 @@ html[data-scrollable-panes="true"] .event-rows {
   background: var(--card);
   display: inline-block;
   overflow-wrap: anywhere;
+}
+
+.pair-qr {
+  display: block;
+  /* 264px canvas + 2×1px border under box-sizing: border-box (styles.css:40-42) = 264px content,
+     exact 1:1; fits the 296px content width at a 320px viewport (styles.css:120-123). */
+  width: min(266px, 100%);
+  height: auto;
+  image-rendering: pixelated;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 
 .pair-remaining {

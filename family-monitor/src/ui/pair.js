@@ -6,6 +6,7 @@ import { awaitPairing, getRebindResult, mintPairingCode } from "../data/pairing.
 import { isCodeExpired, PAIRING_CODE_EXPIRY_MS } from "../domain/pairingCode.js";
 import { formatRoute } from "../domain/router.js";
 import { banner } from "./components/banners.js";
+import { createQrCanvas } from "./components/qr.js";
 import { settleRender } from "./components/settleRender.js";
 
 export function renderPair(route) {
@@ -59,6 +60,8 @@ export function renderPair(route) {
 
     const { code, expiresAtEpochMillis } = outcome.value;
 
+    const qr = createQrCanvas(code);
+
     const codeBlock = document.createElement("p");
     codeBlock.className = "pair-code";
     codeBlock.textContent = code;
@@ -90,9 +93,10 @@ export function renderPair(route) {
     body.replaceChildren(
       message(
         rebindDeviceId === null
-          ? "Enter this code on the child's device in Family Monitor → Child pairing."
-          : "Enter this code on the child's device to reconnect it to this account.",
+          ? "Scan the QR code on the child's device, or enter this code manually."
+          : "Scan the QR code on the child's device to reconnect it, or enter this code manually.",
       ),
+      qr,
       codeBlock,
       copy,
       remaining,
