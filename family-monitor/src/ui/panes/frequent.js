@@ -7,11 +7,12 @@
  */
 import { getCallEvents } from "../../data/events.js";
 import { callsPerDay, topCallers } from "../../domain/calls.js";
-import { formatEventTimestamp } from "../../domain/format.js";
 import { normalizeIndianNumber } from "../../domain/phone.js";
 import { listState } from "../../domain/outcome.js";
+import { renderCallList } from "../components/callList.js";
 import { empty } from "../components/empty.js";
 import { openDialog } from "../components/dialog.js";
+import { resetPaneScroll } from "../components/paneScroll.js";
 
 const TOP_LIMIT = 25;
 
@@ -122,11 +123,7 @@ export async function renderFrequent(context) {
     }
 
     if (changed) {
-      if (document.documentElement.dataset.scrollablePanes === "true") {
-        section.closest(".detail-pane").scrollTop = 0;
-      } else {
-        section.scrollIntoView({ block: "start" });
-      }
+      resetPaneScroll(section);
     }
   }
 
@@ -152,28 +149,11 @@ export async function renderFrequent(context) {
 
 /** Uses the rows already in memory — no second Firestore read. */
 function renderCallerCalls(rows, canonicalNumber, context) {
-  const list = document.createElement("ul");
-  list.className = "dialog-records";
-
   const matching = rows
     .filter((row) => normalizeIndianNumber(row.number) === canonicalNumber)
     .sort((a, b) => b.callTime - a.callTime);
 
-  for (const row of matching) {
-    const item = document.createElement("li");
-
-    const when = document.createElement("p");
-    when.textContent = `${formatEventTimestamp(row.callTime, { locale: "en-US", timeZone: context.zone })} — ${row.direction}`;
-
-    const detail = document.createElement("p");
-    detail.textContent = `Duration ${formatDuration(row.durationSec)}`;
-
-    item.append(when, detail);
-    list.append(item);
-  }
-
-  if (matching.length === 0) list.append(empty("No calls for this caller."));
-  return list;
+  return renderCallList(matching, context, formatDuration, "No calls for this caller.");
 }
 
 function formatDuration(totalSeconds) {

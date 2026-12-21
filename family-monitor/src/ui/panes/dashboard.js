@@ -5,16 +5,18 @@
  * needs a build step the app does not have.
  */
 import { getCallEvents, getSystemEvents } from "../../data/events.js";
-import { callsPerDay } from "../../domain/calls.js";
+import { callsByDayWindow, summarizeCallsByContact } from "../../domain/calls.js";
 import { groupEventsByType, hasDetails, stopReasonLabel } from "../../domain/eventSections.js";
-import { formatEventTimestamp } from "../../domain/format.js";
+import { formatCallDuration, formatContactDuration, formatEventTimestamp } from "../../domain/format.js";
 import { computeLocationFreshness } from "../../domain/freshness.js";
 import { deviceStatusLabel } from "../../domain/deviceStatus.js";
 import { listState } from "../../domain/outcome.js";
 import { banner } from "../components/banners.js";
+import { renderCallList } from "../components/callList.js";
 import { empty } from "../components/empty.js";
 import { openDialog } from "../components/dialog.js";
-import { createCoordinateLink, createGoogleMapsLink } from "../components/mapLink.js";
+import { createCoordinateLink } from "../components/mapLink.js";
+import { resetPaneScroll } from "../components/paneScroll.js";
 
 export async function dashboardPane(context) {
   const [callsOutcome, systemOutcome] = await Promise.all([
@@ -53,8 +55,28 @@ export async function dashboardPane(context) {
   const calls = callsOutcome.ok ? callsOutcome.value : [];
   const systems = systemOutcome.ok ? systemOutcome.value : [];
 
-  section.append(renderCallsPerDay(calls, context));
-  section.append(renderTypeCounts(systems, context));
+  const content = document.createElement("div");
+  content.className = "dashboard-content";
+
+  function showOverview() {
+    content.replaceChildren(
+      renderCallsPerDay(calls, context, showDay),
+      renderTypeCounts(systems, context),
+    );
+  }
+
+  function showDay(day) {
+    content.replaceChildren(
+      renderDayDetail(day, context, () => {
+        showOverview();
+        resetPaneScroll(section);
+      }),
+    );
+    resetPaneScroll(section);
+  }
+
+  showOverview();
+  section.append(content);
 
   return section;
 }
@@ -97,24 +119,23 @@ function renderState(container, context) {
     location.append(
       "Location: ",
       createCoordinateLink(fix.lat, fix.lng, coordinates),
-      ` (±${Math.round(fix.accuracy)} m), captured ${captured}${freshness.kind === "stale" ? " (stale)" : ""}. `,
-      createGoogleMapsLink(fix.lat, fix.lng),
+      ` (±${Math.round(fix.accuracy)} m), captured ${captured}${freshness.kind === "stale" ? " (stale)" : ""}.`,
     );
   }
   container.append(location);
 }
 
-function renderCallsPerDay(calls, context) {
+function renderCallsPerDay(calls, context, onDaySelected) {
   const block = document.createElement("section");
   block.className = "chart-block";
 
   const heading = document.createElement("h4");
-  heading.textContent = "Calls per day";
+  heading.textContent = "Calls per day (last 7 days) — tap a bar for that day's calls";
   block.append(heading);
 
-  const days = callsPerDay(calls, context.offset);
-  if (days.length === 0) {
-    block.append(empty("No calls on record yet."));
+  const days = callsByDayWindow(calls, context.offset, context.now);
+  if (days.every((day) => day.count === 0)) {
+    block.append(empty("No calls in the last 7 days"));
     return block;
   }
 
@@ -122,19 +143,22 @@ function renderCallsPerDay(calls, context) {
   const chart = document.createElement("div");
   chart.className = "bar-chart";
 
-  for (const day of days.slice(-14)) {
-    const row = document.createElement("div");
+  for (const day of days) {
+    const row = document.createElement("button");
+    row.type = "button";
     row.className = "bar-row";
+    row.disabled = day.count === 0;
+    row.addEventListener("click", () => onDaySelected(day));
 
     const label = document.createElement("span");
     label.className = "bar-label";
-    label.textContent = day.date;
+    label.textContent = day.label;
 
     const track = document.createElement("span");
     track.className = "bar-track";
     const bar = document.createElement("span");
     bar.className = "bar";
-    bar.style.width = `${max === 0 ? 0 : Math.round((day.count / max) * 100)}%`;
+    bar.style.width = `${Math.round((day.count / max) * 100)}%`;
     track.append(bar);
 
     const value = document.createElement("span");
@@ -146,7 +170,83 @@ function renderCallsPerDay(calls, context) {
   }
 
   block.append(chart);
+  const caption = document.createElement("p");
+  caption.className = "device-meta";
+  caption.textContent = "Each bar = calls that day";
+  block.append(caption);
   return block;
+}
+
+function renderDayDetail(day, context, onBack) {
+  const block = document.createElement("section");
+  block.className = "chart-block day-detail";
+
+  const header = document.createElement("div");
+  header.className = "day-detail-header";
+
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "back-button";
+  back.textContent = "← Back";
+  back.addEventListener("click", onBack);
+
+  const heading = document.createElement("h4");
+  heading.textContent = `Calls on ${day.date}`;
+  header.append(back, heading);
+  block.append(header);
+
+  if (day.calls.length === 0) {
+    block.append(empty("No calls recorded on this day."));
+    return block;
+  }
+
+  const groups = summarizeCallsByContact(day.calls);
+  const list = document.createElement("ul");
+  list.className = "contact-list";
+
+  for (const group of groups) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "contact-row";
+
+    const identity = document.createElement("span");
+    identity.className = "contact-identity";
+
+    const name = document.createElement("span");
+    name.className = "contact-name";
+    name.textContent = group.displayName ?? group.number;
+    identity.append(name);
+
+    if (group.displayName !== null) {
+      const number = document.createElement("span");
+      number.className = "contact-number";
+      number.textContent = group.number;
+      identity.append(number);
+    }
+
+    const metrics = document.createElement("span");
+    metrics.className = "contact-metrics";
+    metrics.textContent = `${group.count} ${group.count === 1 ? "call" : "calls"} · ${formatContactDuration(group.totalDurationSec)}`;
+
+    button.append(identity, metrics);
+    button.addEventListener("click", () => {
+      openDialog({
+        title: group.displayName === null ? group.number : `${group.displayName} — ${group.number}`,
+        children: renderContactCalls(group.calls, context),
+      });
+    });
+
+    item.append(button);
+    list.append(item);
+  }
+
+  block.append(list);
+  return block;
+}
+
+function renderContactCalls(calls, context) {
+  return renderCallList(calls, context, formatCallDuration);
 }
 
 function renderTypeCounts(systems, context) {
@@ -211,8 +311,7 @@ function renderRecords(rows, context) {
       const coordinates = `${row.location.lat.toFixed(4)}, ${row.location.lng.toFixed(4)}`;
       detail.append(
         createCoordinateLink(row.location.lat, row.location.lng, coordinates),
-        ` (±${Math.round(row.location.accuracy)} m) · `,
-        createGoogleMapsLink(row.location.lat, row.location.lng),
+        ` (±${Math.round(row.location.accuracy)} m)`,
       );
       item.append(detail);
     }

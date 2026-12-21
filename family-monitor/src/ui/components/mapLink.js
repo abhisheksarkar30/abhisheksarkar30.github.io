@@ -6,10 +6,6 @@ export function createCoordinateLink(lat, lng, text) {
   return link;
 }
 
-export function createGoogleMapsLink(lat, lng) {
-  return createExternalMapLink(lat, lng, "Open in Google Maps");
-}
-
 function createExternalMapLink(lat, lng, text) {
   const link = document.createElement("a");
   link.className = "map-link";

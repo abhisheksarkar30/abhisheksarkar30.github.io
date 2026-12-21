@@ -24,6 +24,43 @@ export function callsPerDay(rows, zoneOffsetMinutes) {
 }
 
 /**
+ * Seven zero-filled trailing local days ending at `nowMillis` in the supplied offset, ascending.
+ * Each bucket carries its `MM/dd` label, count, and newest-first calls (a copy; input untouched).
+ */
+export function callsByDayWindow(rows, zoneOffsetMinutes, nowMillis) {
+  const days = 7;
+  const keys = trailingDayKeys(nowMillis, zoneOffsetMinutes, days);
+  const buckets = new Map(keys.map((key) => [key, []]));
+  for (const row of rows) {
+    const key = dayKey(row.callTime, zoneOffsetMinutes);
+    const bucket = buckets.get(key);
+    if (bucket !== undefined) bucket.push(row);
+  }
+  return keys.map((key) => {
+    const calls = buckets.get(key).slice().sort((a, b) => b.callTime - a.callTime);
+    return {
+      date: key,
+      label: `${key.slice(5, 7)}/${key.slice(8, 10)}`,
+      count: calls.length,
+      calls,
+    };
+  });
+}
+
+function trailingDayKeys(nowMillis, zoneOffsetMinutes, days) {
+  const shifted = new Date(nowMillis + zoneOffsetMinutes * 60_000);
+  const todayUtc = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+  const keys = [];
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const day = new Date(todayUtc - offset * 86_400_000);
+    const month = String(day.getUTCMonth() + 1).padStart(2, "0");
+    const date = String(day.getUTCDate()).padStart(2, "0");
+    keys.push(`${day.getUTCFullYear()}-${month}-${date}`);
+  }
+  return keys;
+}
+
+/**
  * Callers grouped by canonical number, ranked by count descending then canonical number ascending —
  * a stable order, so the list cannot reshuffle between refreshes.
  *
@@ -68,6 +105,48 @@ export function topCallers(rows, limit, metric = "count") {
     count: entry.count,
     totalDurationSec: entry.totalDurationSec,
   }));
+}
+
+/**
+ * Contact-grouped day-detail summaries, porting Android's GI-163 `summarizeCallsByContact`:
+ * canonical-number grouping, newest non-empty name, newest raw spelling (or `Unknown` for the
+ * withheld bucket), total duration, and latest-call-end descending order. `calls` is newest-first.
+ */
+export function summarizeCallsByContact(rows) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const key = normalizeIndianNumber(row.number);
+    let calls = grouped.get(key);
+    if (calls === undefined) {
+      calls = [];
+      grouped.set(key, calls);
+    }
+    calls.push(row);
+  }
+  return [...grouped.entries()]
+    .map(([key, groupCalls]) => {
+      const newestFirst = groupCalls.slice().sort((a, b) => b.callTime - a.callTime);
+      const newest = newestFirst[0];
+      const named = newestFirst.find(
+        (call) => typeof call.contactName === "string" && call.contactName !== "",
+      );
+      const totalDurationSec = newestFirst.reduce(
+        (total, call) => total + (Number.isFinite(call.durationSec) ? call.durationSec : 0),
+        0,
+      );
+      return {
+        key,
+        displayName: named === undefined ? null : named.contactName,
+        number: key === UNKNOWN ? UNKNOWN : newest.number,
+        count: newestFirst.length,
+        totalDurationSec,
+        lastCallAt: newest.callTime,
+        lastCallEndAt:
+          newest.callTime + (Number.isFinite(newest.durationSec) ? newest.durationSec : 0) * 1000,
+        calls: newestFirst,
+      };
+    })
+    .sort((a, b) => b.lastCallEndAt - a.lastCallEndAt);
 }
 
 /**
