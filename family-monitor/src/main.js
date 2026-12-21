@@ -4,11 +4,12 @@ import { initFirebase } from "./firebase.js";
 import { signIn, signOutAndClear, watchAuth } from "./auth.js";
 import { renderSignIn } from "./ui/signin.js";
 import { applyPreferences, readPreferences } from "./data/preferences.js";
+import { initPwa, applyUpdate } from "./data/pwa.js";
 
 applyPreferences(readPreferences());
 
 const appRoot = document.getElementById("app");
-const shell = createShell({ headerEmail: "", onSignOut: handleSignOut });
+const shell = createShell({ headerEmail: "", onSignOut: handleSignOut, onApplyUpdate: applyUpdate });
 
 let authState = { status: "loading" };
 let signingIn = false;
@@ -18,6 +19,8 @@ let blocked = false;
 if (appRoot !== null) {
   appRoot.replaceChildren(shell.root);
 }
+
+initPwa({ onChange: (state) => shell.setPwaState(state) });
 
 /** The visible half of "never a blank page": an app bug is rendered, not swallowed. */
 function renderFatal(error) {

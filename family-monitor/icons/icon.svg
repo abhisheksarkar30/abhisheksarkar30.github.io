@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Family Monitor">
+  <rect width="512" height="512" rx="112" fill="#1b5fd9"/>
+  <rect x="116" y="128" width="280" height="204" rx="30" fill="none" stroke="#ffffff" stroke-width="28"/>
+  <rect x="228" y="332" width="56" height="42" rx="8" fill="#ffffff"/>
+  <rect x="176" y="374" width="160" height="26" rx="13" fill="#ffffff"/>
+  <circle cx="256" cy="230" r="44" fill="#ffffff"/>
+  <circle cx="256" cy="230" r="18" fill="#1b5fd9"/>
+</svg>

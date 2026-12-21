@@ -8,7 +8,9 @@
  */
 import { readSpreadsheetLink, saveSpreadsheetLink } from "../data/export.js";
 import { applyPreferences, readPreferences, savePreferences } from "../data/preferences.js";
+import { promptInstall, pwaSnapshot, subscribePwa } from "../data/pwa.js";
 import { INVALID_SPREADSHEET_ID_MESSAGE, normalizeSpreadsheetId } from "../domain/exportPlan.js";
+import { installSectionModel } from "../domain/pwa.js";
 import { banner } from "./components/banners.js";
 import { settleRender } from "./components/settleRender.js";
 
@@ -72,6 +74,70 @@ export async function renderSettings() {
 
   appearance.append(chips);
   section.append(appearance);
+
+  // --- Install app --------------------------------------------------------------------------
+  const installCard = document.createElement("fieldset");
+  installCard.className = "interval-group pwa-install";
+
+  const installLegend = document.createElement("legend");
+  installLegend.textContent = "Install app";
+  installCard.append(installLegend);
+
+  const installStatus = document.createElement("p");
+  installStatus.className = "device-meta";
+
+  const installButton = document.createElement("button");
+  installButton.type = "button";
+  installButton.textContent = "Install app";
+  installButton.hidden = true;
+
+  const installMessage = document.createElement("p");
+  installMessage.className = "device-meta pwa-install-message";
+  installMessage.hidden = true;
+
+  installCard.append(installStatus, installButton, installMessage);
+  section.append(installCard);
+
+  let installInFlight = false;
+
+  function renderInstall(state) {
+    const model = installSectionModel(state);
+    installStatus.textContent = model.text;
+    installButton.hidden = !model.showButton;
+    installButton.disabled = model.buttonDisabled;
+    installButton.textContent = model.buttonLabel;
+    installMessage.textContent = model.message;
+    installMessage.hidden = model.message === "";
+  }
+
+  async function handleInstall() {
+    if (installInFlight) return;
+    installInFlight = true;
+    installButton.disabled = true;
+    try {
+      await promptInstall();
+    } catch {
+      // promptInstall returns a sealed outcome and settles its own busy state; this keeps the
+      // local guard settled too if a future adapter throws.
+    } finally {
+      installInFlight = false;
+      renderInstall(pwaSnapshot());
+    }
+  }
+
+  installButton.addEventListener("click", () => {
+    void handleInstall();
+  });
+
+  renderInstall(pwaSnapshot());
+  const unsubscribeInstall = subscribePwa((state) => {
+    if (!section.isConnected) {
+      unsubscribeInstall();
+      return;
+    }
+    renderInstall(state);
+  });
+  window.addEventListener("hashchange", () => unsubscribeInstall(), { once: true });
 
   // --- Detail panes -------------------------------------------------------------------------
   const panes = document.createElement("fieldset");

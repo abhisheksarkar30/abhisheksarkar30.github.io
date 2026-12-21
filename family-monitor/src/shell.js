@@ -10,6 +10,7 @@ import { renderDetail } from "./ui/detail.js";
 import { renderPair } from "./ui/pair.js";
 import { renderSettings } from "./ui/settings.js";
 import { settleRender } from "./ui/components/settleRender.js";
+import { createPwaStatus } from "./ui/components/pwaStatus.js";
 
 const ROUTE_TABLE = [
   { label: "Devices", route: { name: "devices" } },
@@ -20,7 +21,7 @@ const ROUTE_TABLE = [
 /**
  * @param {{ onSignOut?: () => void, headerEmail?: string }} options
  */
-export function createShell({ onSignOut = () => {}, headerEmail = "" } = {}) {
+export function createShell({ onSignOut = () => {}, headerEmail = "", onApplyUpdate = () => {} } = {}) {
   const root = document.createElement("div");
   root.className = "shell";
 
@@ -53,8 +54,9 @@ export function createShell({ onSignOut = () => {}, headerEmail = "" } = {}) {
   nav.hidden = headerEmail === "";
 
   const content = document.createElement("main");
+  const pwaStatus = createPwaStatus({ onApplyUpdate });
 
-  root.append(header, nav, content);
+  root.append(header, nav, pwaStatus.element, content);
 
   function setHeaderEmail(next) {
     const value = next == null ? "" : String(next);
@@ -98,6 +100,9 @@ export function createShell({ onSignOut = () => {}, headerEmail = "" } = {}) {
   return {
     root,
     setHeaderEmail,
+    setPwaState(state) {
+      pwaStatus.setState(state);
+    },
     /** Render any node into the content slot. */
     renderNode(node) {
       content.replaceChildren(node);

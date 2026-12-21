@@ -43,6 +43,7 @@
 
 body {
   margin: 0;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--fg);
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -53,7 +54,7 @@ body {
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 10px 12px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
   border-bottom: 1px solid var(--line);
   background: var(--card);
 }
@@ -94,7 +95,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  padding: 6px 12px;
+  padding: 6px calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
   border-bottom: 1px solid var(--line);
 }
 
@@ -118,7 +119,7 @@ body {
 }
 
 #app main {
-  padding: 12px;
+  padding: 12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   max-width: 960px;
 }
 
@@ -641,6 +642,52 @@ html[data-scrollable-panes="true"] .detail-pane {
   background: transparent;
   color: var(--fg);
   cursor: pointer;
+}
+
+.pwa-status {
+  padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
+}
+
+.pwa-status .banner[hidden] {
+  display: none;
+}
+
+.pwa-status .pwa-update-error {
+  margin: 6px 0 0;
+  color: var(--danger);
+}
+
+.pwa-status .pwa-update-error[hidden] {
+  display: none;
+}
+
+.pwa-status button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pwa-install button {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.pwa-install button[hidden] {
+  display: none;
+}
+
+.pwa-install button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pwa-install-message {
+  margin-top: 8px;
 }
 
 .empty {
@@ -1195,7 +1242,11 @@ html[data-scrollable-panes="true"] .event-rows {
 
 @media (min-width: 640px) {
   #app main {
-    padding: 20px;
+    padding: 20px calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  }
+
+  .pwa-status {
+    padding: 0 calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left));
   }
 
   .search-form input {
@@ -1211,11 +1262,11 @@ html[data-scrollable-panes="true"] .event-rows {
 
 @media (min-width: 900px) {
   .app-header {
-    padding: 12px 20px;
+    padding: calc(12px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 12px calc(20px + env(safe-area-inset-left));
   }
 
   .app-nav {
-    padding: 10px 20px;
+    padding: 10px calc(20px + env(safe-area-inset-right)) 10px calc(20px + env(safe-area-inset-left));
   }
 }
 
@@ -1228,6 +1279,7 @@ html[data-scrollable-panes="true"] .event-rows {
 @media (pointer: coarse) {
   .app-header button,
   .app-nav a,
+  .pwa-status button,
   .detail-rail button,
   .tab-row button,
   .chip,
