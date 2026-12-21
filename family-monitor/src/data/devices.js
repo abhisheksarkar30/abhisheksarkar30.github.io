@@ -87,6 +87,13 @@ function parseDevice(deviceId, data) {
       typeof data.monitoringServiceRunning === "boolean" ? data.monitoringServiceRunning : null,
     batteryPercent: batteryPercentOrNull(data.batteryLevel),
     batteryCharging: typeof data.batteryCharging === "boolean" ? data.batteryCharging : null,
+    appVersionCode: positiveIntOrNull(data.appVersionCode),
+    appVersionName: nonBlankStringOrNull(data.appVersionName),
+    updateApprovedVersionCode: positiveIntOrNull(data.updateApprovedVersionCode),
+    updateState: nonBlankStringOrNull(data.updateState),
+    updateStateDetail: nonBlankStringOrNull(data.updateStateDetail),
+    updateApprovedAt: millisOrNull(data.updateApprovedAt),
+    updateStateAt: millisOrNull(data.updateStateAt),
   };
 }
 
@@ -115,6 +122,14 @@ function stringOrEmpty(value) {
   return typeof value === "string" ? value : "";
 }
 
+function nonBlankStringOrNull(value) {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+function positiveIntOrNull(value) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 ? value : null;
+}
+
 /**
  * Ask the device to send a fix now. The rules require the write to be a timestamp and the device to
  * be non-revoked; a refusal here is a definite answer, never retried.
@@ -126,6 +141,27 @@ export async function requestLocation(deviceId) {
 /** Cancel an outstanding request. The rules give the null shape its own arm. */
 export async function cancelLocationRequest(deviceId) {
   return updateDevice(deviceId, { locationRequestedAt: null });
+}
+
+/**
+ * Approve the feed's exact version + SHA-256 for one device. The three fields move together and
+ * `serverTimestamp()` is a fresh approval identity on every call (including a retry).
+ */
+export async function approveUpdate(deviceId, versionCode, sha256) {
+  return updateDevice(deviceId, {
+    updateApprovedVersionCode: versionCode,
+    updateApprovedSha256: sha256,
+    updateApprovedAt: serverTimestamp(),
+  });
+}
+
+/** Clear all three approval fields in one write so the document never holds half an approval. */
+export async function cancelUpdate(deviceId) {
+  return updateDevice(deviceId, {
+    updateApprovedVersionCode: null,
+    updateApprovedSha256: null,
+    updateApprovedAt: null,
+  });
 }
 
 /**

@@ -6,7 +6,7 @@
  * as a coordinate list). It must never resolve "successfully" with nothing on screen.
  */
 
-/** OpenFreeMap — the same keyless provider and style the Android map uses (ADR 006). */
+/** OpenFreeMap — the web map's keyless provider and style; Android uses its bundled offline basemap (ADR 006/009). */
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
 const STYLE_LOAD_TIMEOUT_MS = 8000;

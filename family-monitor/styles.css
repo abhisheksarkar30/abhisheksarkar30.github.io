@@ -371,6 +371,59 @@ html[data-scrollable-panes="true"] .detail-pane {
   font-size: 13px;
 }
 
+.update-card {
+  margin-bottom: 16px;
+}
+
+.update-card h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.update-card .update-version {
+  font-weight: 600;
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.update-actions button {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.update-actions button.secondary {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--fg);
+}
+
+.update-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.update-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.update-failure {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
 .chart-block {
   margin-bottom: 18px;
 }
@@ -1180,6 +1233,7 @@ html[data-scrollable-panes="true"] .event-rows {
   .chip,
   .device-actions button,
   .device-actions .action-link,
+  .update-actions button,
   .detail-dialog button,
   .settings button,
   .bar-row,

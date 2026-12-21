@@ -9,8 +9,10 @@
          worker-src must include blob: AND the MapLibre CDN origin: the 6.22.0 `.mjs` build creates
          its worker from a remote URL (`maplibre-gl-worker.mjs`), not a same-origin blob — verified
          in a browser, where `blob:`-only blocked it and the map fell back. blob: must NOT move
-         into script-src. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://apis.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://tiles.openfreemap.org; frame-src https://family-monitor-b47b5.firebaseapp.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+         into script-src. connect-src also pins the public GitHub Pages host that serves the
+         update feed (`https://abhisheksarkar30.github.io/family-monitor/latest.json`), and no
+         other origin is widened. -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://apis.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://tiles.openfreemap.org https://abhisheksarkar30.github.io; frame-src https://family-monitor-b47b5.firebaseapp.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
     <title>Family Monitor — Parent</title>
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./src/main.js"></script>

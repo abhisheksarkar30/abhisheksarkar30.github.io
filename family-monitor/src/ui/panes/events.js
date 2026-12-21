@@ -16,6 +16,7 @@ import { listState } from "../../domain/outcome.js";
 import { empty } from "../components/empty.js";
 import { openDialog } from "../components/dialog.js";
 import { createCoordinateLink } from "../components/mapLink.js";
+import { createUpdateCard } from "../components/updateCard.js";
 import { renderMap } from "./map.js";
 
 export async function renderEvents(context) {
@@ -36,6 +37,7 @@ export async function renderEvents(context) {
   }
 
   const rows = outcome.ok ? outcome.value : [];
+  const updateCard = createUpdateCard(context);
 
   const tabs = document.createElement("div");
   tabs.className = "tab-row";
@@ -57,7 +59,7 @@ export async function renderEvents(context) {
   function selectEvents() {
     eventsTab.classList.add("selected");
     mapTab.classList.remove("selected");
-    body.replaceChildren(renderSections(rows, context));
+    body.replaceChildren(updateCard, renderSections(rows, context));
   }
 
   function selectMap() {
