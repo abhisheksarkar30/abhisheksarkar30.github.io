@@ -151,3 +151,5 @@ additionalinfo: |
    <strong>Embedded</strong>: from college days and a lasting interest in IoT, microcontrollers (Arduino/AVR) and single-board computers such as Raspberry Pi.<br/><br/>
    <strong>Development Control</strong>: application life-cycle management with CVS, Git and Maven, plus Selenium and GitHub Actions CI.<br/><br/>
    As an open-source contributor I have created, and remain the primary contributor to, a number of GitHub and GitLab projects, public and private — I am passionate about sharing and gaining knowledge.
+include:
+  - __

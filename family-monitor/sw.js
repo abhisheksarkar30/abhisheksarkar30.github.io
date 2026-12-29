@@ -1,4 +1,4 @@
-const SHELL_VERSION = "32-8192c3b8781559e0dae46acdcb6e48e68601a157";
+const SHELL_VERSION = "33-dbeb1962c1e58d603d4294e9ff8812b10193c6d6";
 const CACHE_PREFIX = "family-monitor-pwa-";
 const CACHE_NAME = `${CACHE_PREFIX}${SHELL_VERSION}`;
 const SCOPE = self.registration.scope;
