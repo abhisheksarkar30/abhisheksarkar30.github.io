@@ -785,6 +785,79 @@ html[data-scrollable-panes="true"] .detail-pane {
   cursor: default;
 }
 
+.lock-screen {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.lock-screen h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+.lock-screen p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lock-screen form {
+  margin-top: 8px;
+}
+
+.lock-screen form label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.lock-screen form input[type="password"] {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  max-width: 260px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  margin-bottom: 8px;
+}
+
+.lock-screen button {
+  font: inherit;
+  font-size: 13px;
+  margin: 4px 8px 4px 0;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.lock-screen button[type="submit"] {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.lock-screen button[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lock-screen .banner.banner-error {
+  margin: 10px 0;
+  color: var(--fg);
+}
+
 .search-form {
   display: flex;
   flex-wrap: wrap;
@@ -1227,7 +1300,8 @@ html[data-scrollable-panes="true"] .event-rows {
   margin-bottom: 4px;
 }
 
-.settings form input[type="url"] {
+.settings form input[type="url"],
+.settings form input[type="password"] {
   font: inherit;
   font-size: 13px;
   width: 100%;
@@ -1254,7 +1328,8 @@ html[data-scrollable-panes="true"] .event-rows {
     min-width: 220px;
   }
 
-  .settings form input[type="url"] {
+  .settings form input[type="url"],
+  .settings form input[type="password"] {
     width: auto;
     min-width: 280px;
   }
@@ -1287,7 +1362,9 @@ html[data-scrollable-panes="true"] .event-rows {
   .device-actions .action-link,
   .update-actions button,
   .detail-dialog button,
+  .lock-screen button,
   .settings button,
+  .settings .app-lock button,
   .bar-row,
   .back-button,
   .contact-row {

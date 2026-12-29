@@ -13,9 +13,11 @@
  */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import {
-  getAuth,
+  initializeAuth,
   setPersistence,
   browserSessionPersistence,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
@@ -44,9 +46,11 @@ import { ok, rejected } from "./domain/outcome.js";
 
 /** The SDK barrel. Data modules import these relatively; nothing else may reach the CDN. */
 export {
-  getAuth,
+  initializeAuth,
   setPersistence,
   browserSessionPersistence,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
@@ -102,12 +106,23 @@ export async function loadFirebaseConfig() {
 }
 
 /**
+ * The persistence mode for the device-local `keepSignedIn` choice: local persistence only when the
+ * parent explicitly opted in (strict `true`), otherwise session persistence (the default).
+ */
+export function authPersistenceFor(keepSignedIn) {
+  return keepSignedIn === true ? browserLocalPersistence : browserSessionPersistence;
+}
+
+/**
  * Initialise once and share the handles.
  *
- * `setPersistence(auth, browserSessionPersistence)` is awaited before the handle is returned: the
- * dashboard holds a minor's location and call history, and it must not survive closing the tab.
+ * Session persistence remains the default, so a session does not survive closing the tab. Only
+ * when the parent explicitly chose the device-local `keepSignedIn` preference does
+ * `browserLocalPersistence` apply, surviving tab/PWA close until explicit sign-out. The stored
+ * opt-in is supplied to `initializeAuth` at boot so the SDK default persistence hierarchy is never
+ * consulted.
  */
-export async function initFirebase() {
+export async function initFirebase({ keepSignedIn = false } = {}) {
   if (handles !== null) return ok(handles);
 
   const config = await loadFirebaseConfig();
@@ -120,8 +135,10 @@ export async function initFirebase() {
 
   try {
     const app = initializeApp(config);
-    const auth = getAuth(app);
-    await setPersistence(auth, browserSessionPersistence);
+    const auth = initializeAuth(app, {
+      persistence: authPersistenceFor(keepSignedIn),
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
     const db = getFirestore(app);
     handles = { app, auth, db };
     return ok(handles);

@@ -1,4 +1,4 @@
-const SHELL_VERSION = "30-e8308684d2ca471a6b301e4c940c649435dfc2d3";
+const SHELL_VERSION = "32-8192c3b8781559e0dae46acdcb6e48e68601a157";
 const CACHE_PREFIX = "family-monitor-pwa-";
 const CACHE_NAME = `${CACHE_PREFIX}${SHELL_VERSION}`;
 const SCOPE = self.registration.scope;
@@ -24,6 +24,7 @@ const SHELL_PATHS = [
   "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png",
   "src/auth.js",
+  "src/data/appLock.js",
   "src/data/config.js",
   "src/data/devices.js",
   "src/data/errors.js",
@@ -36,6 +37,7 @@ const SHELL_PATHS = [
   "src/data/pwa.js",
   "src/data/updateFeed.js",
   "src/domain/appConfig.js",
+  "src/domain/appLock.js",
   "src/domain/calls.js",
   "src/domain/deviceStatus.js",
   "src/domain/eventCache.js",
@@ -69,6 +71,7 @@ const SHELL_PATHS = [
   "src/ui/components/updateCard.js",
   "src/ui/detail.js",
   "src/ui/devices.js",
+  "src/ui/lock.js",
   "src/ui/pair.js",
   "src/ui/panes/appConfig.js",
   "src/ui/panes/dashboard.js",

@@ -8,8 +8,10 @@
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
   signOut,
+  authPersistenceFor,
 } from "./firebase.js";
 import { firebaseHandles } from "./firebase.js";
 import { networkError, ok, rejected } from "./domain/outcome.js";
@@ -32,16 +34,37 @@ export function clearRegisteredCaches() {
 const NOT_CONFIGURED = "This deployment has no Firebase web config (web/firebase-config.js).";
 
 /** Sign in with a minimal Google consent; the Sheets scope is requested only when exporting. */
-export async function signIn() {
+export async function signIn({ keepSignedIn = false } = {}) {
   const handles = firebaseHandles();
   if (handles === null) return rejected("not-configured", NOT_CONFIGURED);
 
   const provider = new GoogleAuthProvider();
   try {
+    await setPersistence(handles.auth, authPersistenceFor(keepSignedIn));
     await signInWithPopup(handles.auth, provider);
     return ok(true);
   } catch (error) {
     return mapAuthError(error);
+  }
+}
+
+/**
+ * Apply the device-local `keepSignedIn` choice to the current signed-in session (Settings toggle).
+ * Firebase's `setPersistence` migrates the current user to the new persistence immediately.
+ */
+export async function setAuthPersistence(keepSignedIn) {
+  const handles = firebaseHandles();
+  if (handles === null) return rejected("not-configured", NOT_CONFIGURED);
+
+  try {
+    await setPersistence(handles.auth, authPersistenceFor(keepSignedIn));
+    return ok(true);
+  } catch (error) {
+    return networkError(
+      error instanceof Error && error.message !== ""
+        ? error.message
+        : "Could not change sign-in persistence.",
+    );
   }
 }
 
