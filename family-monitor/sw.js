@@ -1,4 +1,4 @@
-const SHELL_VERSION = "33-dbeb1962c1e58d603d4294e9ff8812b10193c6d6";
+const SHELL_VERSION = "34-4eb98b48e1823f2c3841ce0c89f8c4a81742f232";
 const CACHE_PREFIX = "family-monitor-pwa-";
 const CACHE_NAME = `${CACHE_PREFIX}${SHELL_VERSION}`;
 const SCOPE = self.registration.scope;
@@ -53,6 +53,7 @@ const SHELL_PATHS = [
   "src/domain/purgePlan.js",
   "src/domain/pwa.js",
   "src/domain/qrCode.js",
+  "src/domain/readDeadline.js",
   "src/domain/router.js",
   "src/domain/update.js",
   "src/firebase.js",

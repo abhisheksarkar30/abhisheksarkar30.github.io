@@ -28,13 +28,15 @@ import {
   getFirestore,
   collection,
   doc,
-  getDoc,
-  getDocs,
+  getDoc as sdkGetDoc,
+  getDocs as sdkGetDocs,
   query,
   where,
   orderBy,
   limit,
-  getCountFromServer,
+  getCountFromServer as sdkGetCountFromServer,
+  disableNetwork,
+  enableNetwork,
   setDoc,
   updateDoc,
   writeBatch,
@@ -43,6 +45,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 import { ok, rejected } from "./domain/outcome.js";
+import {
+  FIRESTORE_READ_RECOVERY_TIMEOUT_MILLIS,
+  createReadDeadlineError,
+  createReadDeadlineRunner,
+  createSingleFlight,
+  snapshotFromCache,
+} from "./domain/readDeadline.js";
 
 /** The SDK barrel. Data modules import these relatively; nothing else may reach the CDN. */
 export {
@@ -59,13 +68,10 @@ export {
   getFirestore,
   collection,
   doc,
-  getDoc,
-  getDocs,
   query,
   where,
   orderBy,
   limit,
-  getCountFromServer,
   setDoc,
   updateDoc,
   writeBatch,
@@ -153,4 +159,71 @@ export async function initFirebase({ keepSignedIn = false } = {}) {
 /** The shared handles, or `null` before a successful `initFirebase()`. */
 export function firebaseHandles() {
   return handles;
+}
+
+/**
+ * One coalesced, bounded disable/enable cycle: resets the Firestore network stream so a retry can
+ * reconnect after an idle/backgrounded session left it silently dead. `enableNetwork` runs in
+ * `finally` after a normal `disableNetwork`; when the helper's 2 s bound expires while
+ * `disableNetwork` is still pending, `onAbandoned` fires `enableNetwork` so the instance cannot
+ * remain offline (`OfflineCause.UserDisabled`) for the rest of the page session.
+ */
+const connectionReset = createSingleFlight({
+  run: async () => {
+    const current = firebaseHandles();
+    if (current === null) return;
+    try {
+      await disableNetwork(current.db);
+    } finally {
+      await enableNetwork(current.db);
+    }
+  },
+  onAbandoned: () => {
+    const current = firebaseHandles();
+    if (current === null) return;
+    void enableNetwork(current.db).catch(() => {});
+  },
+  timeoutMillis: FIRESTORE_READ_RECOVERY_TIMEOUT_MILLIS,
+  setTimeoutImpl: setTimeout,
+  clearTimeoutImpl: clearTimeout,
+});
+
+const readDeadlineRunner = createReadDeadlineRunner({
+  recoverConnection: () => connectionReset.trigger(),
+  setTimeoutImpl: setTimeout,
+  clearTimeoutImpl: clearTimeout,
+});
+
+/**
+ * Enforce the deadline/recovery rules at the single Firestore barrel. A cache-served
+ * `getDoc`/`getDocs` snapshot (offline, or across another read's reset) is refused as a transient
+ * deadline error instead of being returned as empty/stale data.
+ */
+async function runFirestoreRead(read) {
+  const result = await readDeadlineRunner.run(async () => {
+    const snapshot = await read();
+    if (snapshotFromCache(snapshot)) throw createReadDeadlineError();
+    return snapshot;
+  });
+  if (result.kind === "value") return result.value;
+  if (result.kind === "error") throw result.error;
+  throw createReadDeadlineError();
+}
+
+/** Deadline-bound `getDoc` for one-shot reads. */
+export function getDoc(reference) {
+  return runFirestoreRead(() => sdkGetDoc(reference));
+}
+
+/** Deadline-bound `getDocs` for one-shot reads. */
+export function getDocs(target) {
+  return runFirestoreRead(() => sdkGetDocs(target));
+}
+
+/**
+ * Deadline-bound `getCountFromServer`. The SDK's aggregate XHR is already bounded (~15 s); this
+ * wrapper gives it the same deadline/error mapping as the other one-shot reads.
+ */
+export function getCountFromServer(target) {
+  return runFirestoreRead(() => sdkGetCountFromServer(target));
 }
