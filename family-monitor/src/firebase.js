@@ -25,7 +25,7 @@ import {
   signOut,
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import {
-  getFirestore,
+  initializeFirestore,
   collection,
   doc,
   getDoc as sdkGetDoc,
@@ -45,6 +45,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 import { ok, rejected } from "./domain/outcome.js";
+import { browserEnvironment, firestoreTransportSettings } from "./domain/firestoreTransport.js";
 import {
   FIRESTORE_READ_RECOVERY_TIMEOUT_MILLIS,
   createReadDeadlineError,
@@ -65,7 +66,6 @@ export {
   signInWithPopup,
   reauthenticateWithPopup,
   signOut,
-  getFirestore,
   collection,
   doc,
   query,
@@ -145,7 +145,9 @@ export async function initFirebase({ keepSignedIn = false } = {}) {
       persistence: authPersistenceFor(keepSignedIn),
       popupRedirectResolver: browserPopupRedirectResolver,
     });
-    const db = getFirestore(app);
+    // `useFetchStreams` is a private SDK setting in the pinned 13.5.0 bundle; WebKit forces
+    // long polling so Safari's fetch-stream completion buffering cannot stall one-shot reads.
+    const db = initializeFirestore(app, firestoreTransportSettings(browserEnvironment()));
     handles = { app, auth, db };
     return ok(handles);
   } catch (error) {
@@ -208,6 +210,11 @@ async function runFirestoreRead(read) {
   if (result.kind === "value") return result.value;
   if (result.kind === "error") throw result.error;
   throw createReadDeadlineError();
+}
+
+/** One coalesced, bounded disable/enable cycle on the shared Firestore instance; callers handle rejection. */
+export function resetFirestoreConnection() {
+  return connectionReset.trigger();
 }
 
 /** Deadline-bound `getDoc` for one-shot reads. */

@@ -5,7 +5,9 @@
  * deadline and can stay pending after an idle/backgrounded session leaves the WebChannel back
  * channel silently dead. Every screen awaits such a read before replacing its loading sentence, so
  * an unsettled read becomes a permanent loading state. This module bounds the wait, maps loss to
- * a transient deadline error, and gates one retry on a completed bounded connection reset. The
+ * a transient deadline error, and gates one retry on a completed bounded connection reset. A
+ * `deadline-exceeded` error thrown by the operation itself (for example the cache-served snapshot
+ * refusal in `web/src/firebase.js`) is timeout-equivalent and gets the same recovery gate. The
  * browser/Firebase wiring lives in `web/src/firebase.js`; tests inject fake timers.
  */
 
@@ -28,6 +30,15 @@ export function createReadDeadlineError() {
   error.name = "ReadDeadlineError";
   error.code = READ_TIMEOUT_CODE;
   return error;
+}
+
+/** True for this module's deadline error or any error carrying the same timeout code. */
+function isReadDeadlineError(error) {
+  return (
+    error !== null &&
+    (typeof error === "object" || typeof error === "function") &&
+    error.code === READ_TIMEOUT_CODE
+  );
 }
 
 /**
@@ -171,11 +182,13 @@ export function snapshotFromCache(snapshot) {
 }
 
 /**
- * Bound each operation attempt with `runWithDeadline`. Any non-timeout result returns immediately
- * (never retried). On a timeout, one recovery is awaited: only a completed recovery permits
- * another attempt; a rejected/throwing recovery returns `{ kind: "timeout" }` without retrying
- * because an offline read can resolve from cache and would render empty/stale data. Recovery still
- * runs after the final timeout so a manual retry starts on a refreshed connection.
+ * Bound each operation attempt with `runWithDeadline`. A timeout, or a `deadline-exceeded` error
+ * from the operation (including the cache-served snapshot throw in `web/src/firebase.js`), is
+ * timeout-equivalent; every other result returns immediately and is never retried. On a timeout
+ * one recovery is awaited: only a completed recovery permits another attempt; a rejected/throwing
+ * recovery returns `{ kind: "timeout" }` without retrying because an offline read can resolve from
+ * cache and would render empty/stale data. Recovery still runs after the final timeout so a manual
+ * retry starts on a refreshed connection.
  */
 export function createReadDeadlineRunner({
   setTimeoutImpl = defaultSetTimeout,
@@ -194,7 +207,9 @@ export function createReadDeadlineRunner({
           setTimeoutImpl,
           clearTimeoutImpl,
         });
-        if (result.kind !== "timeout") return result;
+        const timedOut =
+          result.kind === "timeout" || (result.kind === "error" && isReadDeadlineError(result.error));
+        if (!timedOut) return result;
 
         try {
           await recoverConnection();

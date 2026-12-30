@@ -1,4 +1,4 @@
-const SHELL_VERSION = "34-4eb98b48e1823f2c3841ce0c89f8c4a81742f232";
+const SHELL_VERSION = "35-fdbf97b606fb65bf880fab4a648f8be6deecf3de";
 const CACHE_PREFIX = "family-monitor-pwa-";
 const CACHE_NAME = `${CACHE_PREFIX}${SHELL_VERSION}`;
 const SCOPE = self.registration.scope;
@@ -43,6 +43,7 @@ const SHELL_PATHS = [
   "src/domain/eventCache.js",
   "src/domain/eventSections.js",
   "src/domain/exportPlan.js",
+  "src/domain/firestoreTransport.js",
   "src/domain/format.js",
   "src/domain/freshness.js",
   "src/domain/location.js",

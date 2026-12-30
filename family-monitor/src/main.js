@@ -1,6 +1,6 @@
 import { parseRoute } from "./domain/router.js";
 import { createShell } from "./shell.js";
-import { initFirebase } from "./firebase.js";
+import { initFirebase, resetFirestoreConnection } from "./firebase.js";
 import { signIn, signOutAndClear, watchAuth } from "./auth.js";
 import { renderSignIn } from "./ui/signin.js";
 import { renderLock } from "./ui/lock.js";
@@ -23,6 +23,7 @@ import {
   remainingAttempts,
   shouldLockOnHide,
 } from "./domain/appLock.js";
+import { shouldResetConnectionAfterHide } from "./domain/firestoreTransport.js";
 
 applyPreferences(readPreferences());
 
@@ -44,6 +45,8 @@ let biometricEligible = false;
 let biometricEligibilityInFlight = false;
 let lockoutTimer = null;
 let previousLockStatus = readAppLockState().status;
+let hiddenSinceMillis = document.visibilityState === "hidden" ? Date.now() : null;
+let resumeResetPending = false;
 
 /** The only transient sign-in-screen draft; `readPreferences().keepSignedIn` is the persisted owner. */
 let pendingKeepSignedIn = readPreferences().keepSignedIn;
@@ -268,6 +271,10 @@ async function handleUnlock(pin) {
       appLockUnlocked = true;
       lockError = "";
       clearLockoutTimer();
+      if (resumeResetPending) {
+        resumeResetPending = false;
+        await resetFirestoreConnection().catch(() => {});
+      }
     } else {
       lockError = outcome.message;
     }
@@ -290,6 +297,10 @@ async function handleBiometricUnlock() {
       appLockUnlocked = true;
       lockError = "";
       clearLockoutTimer();
+      if (resumeResetPending) {
+        resumeResetPending = false;
+        await resetFirestoreConnection().catch(() => {});
+      }
     } else {
       lockError = outcome.message;
     }
@@ -369,20 +380,56 @@ function handleVisibilityChange() {
     clearLockoutTimer();
     lockError = "";
   }
-  if (visibilityState !== "visible" || authState.status !== "signedIn") return;
+  if (visibilityState !== "visible") {
+    hiddenSinceMillis = Date.now();
+    return;
+  }
 
-  safeRender();
+  const hiddenForMillis = hiddenSinceMillis === null ? null : Date.now() - hiddenSinceMillis;
+  hiddenSinceMillis = null;
+
+  if (authState.status !== "signedIn") {
+    resumeResetPending = false;
+    return;
+  }
+
+  const renderStep = () => {
+    if (document.visibilityState !== "visible") return;
+    safeRender();
+    if (
+      appLockGateRequired({
+        status: readAppLockState().status,
+        unlocked: appLockUnlocked,
+      })
+    ) {
+      void refreshBiometricEligibility();
+    }
+  };
+
   if (
     appLockGateRequired({
       status: readAppLockState().status,
       unlocked: appLockUnlocked,
     })
   ) {
-    void refreshBiometricEligibility();
+    if (shouldResetConnectionAfterHide(hiddenForMillis)) resumeResetPending = true;
+    renderStep();
+    return;
   }
+
+  if (shouldResetConnectionAfterHide(hiddenForMillis)) {
+    resumeResetPending = false;
+    void resetFirestoreConnection()
+      .catch(() => {})
+      .then(renderStep);
+    return;
+  }
+
+  renderStep();
 }
 
 function handlePageHide() {
+  hiddenSinceMillis = Date.now();
   if (
     shouldLockOnHide({
       visibilityState: "hidden",
