@@ -1,9 +1,9 @@
 {
-  "version": "0.5.0",
-  "tag": "v0.5.0",
-  "zipUrl": "https://abhisheksarkar30.github.io/media-harbor/assets/media-harbor-v0.5.0.zip",
-  "sha256": "60d716320b550ed4b265139be0e210e0b858e6e0214fc7ec88815e0b7358cabe",
-  "size": 70635,
-  "publishedAt": "2027-01-02T13:06:09Z",
-  "notes": "## What's Changed\n* GI#17 feat: add in-place unpacked extension self-update via folder picker and verified reload by @abhisheksarkar30 in https://github.com/abhisheksarkar30/media-harbor/pull/19\n\n\n**Full Changelog**: https://github.com/abhisheksarkar30/media-harbor/compare/v0.4.0...v0.5.0\n"
+  "version": "0.5.1",
+  "tag": "v0.5.1",
+  "zipUrl": "https://abhisheksarkar30.github.io/media-harbor/assets/media-harbor-v0.5.1.zip",
+  "sha256": "9a21ba76ad0fce8bd49b2de3e7467a78480707d7565807b45c8ebf30760d573b",
+  "size": 71060,
+  "publishedAt": "2027-01-02T13:34:57Z",
+  "notes": "## What's Changed\n* GI#14 fix: load video previews without fragments and add poster thumbnails by @abhisheksarkar30 in https://github.com/abhisheksarkar30/media-harbor/pull/18\n\n\n**Full Changelog**: https://github.com/abhisheksarkar30/media-harbor/compare/v0.5.0...v0.5.1\n"
 }
