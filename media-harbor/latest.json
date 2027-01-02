@@ -1,9 +1,9 @@
 {
-  "version": "0.3.0",
-  "tag": "v0.3.0",
-  "zipUrl": "https://abhisheksarkar30.github.io/media-harbor/assets/media-harbor-v0.3.0.zip",
-  "sha256": "d27b386908d1bc1f9c9967d51cdd9bb1a32cfe272c2df60f5d011b6a1e73a61e",
-  "size": 56750,
-  "publishedAt": "2027-01-02T04:50:52Z",
-  "notes": "## What's Changed\n* GI#6 feat: add in-app update check and verified update download by @abhisheksarkar30 in https://github.com/abhisheksarkar30/media-harbor/pull/12\n\n\n**Full Changelog**: https://github.com/abhisheksarkar30/media-harbor/compare/v0.2.1...v0.3.0\n"
+  "version": "0.4.0",
+  "tag": "v0.4.0",
+  "zipUrl": "https://abhisheksarkar30.github.io/media-harbor/assets/media-harbor-v0.4.0.zip",
+  "sha256": "47b7c9ea86b60d61878afd2d64334f72638bb8df346309983e29a933a3e6db09",
+  "size": 57763,
+  "publishedAt": "2027-01-02T07:07:10Z",
+  "notes": "## What's Changed\n* GI#10 feat: add Android share-target WebView app with scoped MediaStore downloads by @abhisheksarkar30 in https://github.com/abhisheksarkar30/media-harbor/pull/15\n* GI#10 ci: fix release workflow YAML for the android job by @abhisheksarkar30 in https://github.com/abhisheksarkar30/media-harbor/pull/16\n\n\n**Full Changelog**: https://github.com/abhisheksarkar30/media-harbor/compare/v0.3.0...v0.4.0\n"
 }
